@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cancellable Biometrics | Kronecker Product Prototype</title>
+  <style>
+    :root {
+      --bg-deep: #0b192c;
+      --bg-card: #11243e;
+      --bg-input: #081220;
+      --accent-amber: #f59e0b;
+      --accent-amber-dim: rgba(245, 158, 11, 0.15);
+      --accent-cyan: #38bdf8;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: #1e3a5f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .tag {
+      color: var(--accent-amber);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .badge-group {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    .btn-primary {
+      background: var(--accent-amber);
+      color: #0b192c;
+      border-color: var(--accent-amber);
+    }
+
+    .btn-primary:hover {
+      background: #fbbf24;
+      color: #0b192c;
+    }
+
+    /* Pipeline Bar */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .step {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      position: relative;
+    }
+
+    .step.active {
+      border-color: var(--accent-amber);
+      background: linear-gradient(145deg, var(--bg-card), var(--accent-amber-dim));
+    }
+
+    .step-num {
+      color: var(--accent-amber);
+      font-weight: 800;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .step-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .step-desc {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card p.desc {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 1.2rem;
+    }
+
+    /* Matrix Inputs */
+    .matrix-section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      align-items: flex-start;
+    }
+
+    .matrix-box {
+      background: var(--bg-input);
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .matrix-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 0.6rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .matrix-grid {
+      display: grid;
+      gap: 6px;
+    }
+
+    .matrix-grid input {
+      width: 52px;
+      height: 36px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      text-align: center;
+      border-radius: 4px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.9rem;
+    }
+
+    .matrix-grid input:focus {
+      outline: none;
+      border-color: var(--accent-amber);
+    }
+
+    /* Controls */
+    .controls-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-input);
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .toggle-info strong {
+      display: block;
+      font-size: 0.92rem;
+    }
+
+    .toggle-info span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+    }
+
+    select {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+
+    /* Output Table */
+    .output-wrapper {
+      overflow-x: auto;
+      background: var(--bg-input);
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    table.matrix-out {
+      border-collapse: collapse;
+      margin: 0 auto;
+      font-family: 'Consolas', monospace;
+      font-size: 0.85rem;
+    }
+
+    table.matrix-out td {
+      padding: 6px 10px;
+      text-align: right;
+      border: 1px solid rgba(30, 58, 95, 0.6);
+      min-width: 54px;
+    }
+
+    tr.zero-row td {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    /* Security Status Banner */
+    .status-box {
+      padding: 1rem;
+      border-radius: 8px;
+      margin-top: 1.2rem;
+      border-left: 4px solid;
+    }
+
+    .status-secure {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: var(--success);
+    }
+
+    .status-vulnerable {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: var(--danger);
+    }
+
+    .status-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .status-secure .status-title { color: var(--success); }
+    .status-vulnerable .status-title { color: var(--danger); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .metric {
+      background: var(--bg-input);
+      padding: 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .metric-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent-amber);
+      font-family: 'Consolas', monospace;
+    }
+
+    .metric-lbl {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    /* Visual Heatmap Comparison */
+    .heatmap-row {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .heatmap-box {
+      text-align: center;
+    }
+
+    .heatmap-box span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    canvas {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #050c17;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="tag">Matrix Maths for Cybersecurity</div>
+        <h1>Kronecker Product Cancellable Fingerprint Prototype</h1>
+        <p class="subtitle">Transform an irrevocable biometric matrix into a revocable, non-invertible template.</p>
+      </div>
+      <div class="badge-group">
+        <button class="btn" onclick="loadSlideExample()">Load Slide 11 Example</button>
+        <button class="btn btn-primary" onclick="reissueKey()">↻ Template Leaked: Reissue Key (B)</button>
+      </div>
+    </header>
+
+    <!-- Biometric Pipeline -->
+    <div class="pipeline">
+      <div class="step">
+        <div class="step-num">Step 01</div>
+        <div class="step-title">Scan & Enhance</div>
+        <div class="step-desc">Noise removed to prevent false rejections</div>
+      </div>
+      <div class="step">
+        <div class="step-num">Step 02</div>
+        <div class="step-title">ROI & Classify</div>
+        <div class="step-desc">Locate core point & extract feature matrix A</div>
+      </div>
+      <div class="step active">
+        <div class="step-num">Step 03</div>
+        <div class="step-title">Invert (A⁻¹)</div>
+        <div class="step-desc">Destroys visual similarity to original print</div>
+      </div>
+      <div class="step active">
+        <div class="step-num">Step 04</div>
+        <div class="step-title">Kronecker (⊗ B)</div>
+        <div class="step-desc">Expands dimensions via user-specific key B</div>
+      </div>
+      <div class="step active">
+        <div class="step-num">Step 05</div>
+        <div class="step-title">Apply ERO</div>
+        <div class="step-desc">Enforces zero/duplicate rows (non-invertible)</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left Column: Inputs & Scrambling Controls -->
+      <div>
+        <div class="card">
+          <h2>1. Input Matrices</h2>
+          <p class="desc"><strong>A</strong> represents the square fingerprint ROI matrix. <strong>B</strong> is the revocable user key matrix.</p>
+          
+          <div class="matrix-section">
+            <!-- Matrix A (3x3) -->
+            <div class="matrix-box">
+              <div class="matrix-label">
+                <span>Fingerprint A (3×3)</span>
+                <span id="detA-badge">|A| = 11</span>
+              </div>
+              <div class="matrix-grid" id="gridA" style="grid-template-columns: repeat(3, 1fr);"></div>
+            </div>
+
+            <!-- Matrix B (3x2 or 3x3) -->
+            <div class="matrix-box">
+              <div class="matrix-label">
+                <span>Key B</span>
+                <select id="bShape" onchange="changeBShape()">
+                  <option value="3x2" selected>3×2 (Non-Square)</option>
+                  <option value="3x3">3×3 (Square)</option>
+                </select>
+              </div>
+              <div class="matrix-grid" id="gridB" style="grid-template-columns: repeat(2, 1fr);"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Scrambling Route & Operations</h2>
+          <p class="desc">Toggle operations to test why all three non-invertibility conditions are needed together.</p>
+
+          <div class="controls-list">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <strong>Step A: Matrix Inversion (A⁻¹)</strong>
+                <span>Prevents structural similarity between A and template</span>
+              </div>
+              <input type="checkbox" id="useInverse" checked onchange="compute()" />
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <strong>Step B: Kronecker Product (⊗ B)</strong>
+                <span>Expands matrix size & binds user-specific revocable token</span>
+              </div>
+              <input type="checkbox" id="useKP" checked onchange="compute()" />
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <strong>Step C: Elementary Row Operations (ERO)</strong>
+                <span>Forces zero/repeated rows so det = 0 even if B is square</span>
+              </div>
+              <input type="checkbox" id="useERO" checked onchange="compute()" />
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <strong>Route Order</strong>
+                <span>Order of operations before applying ERO</span>
+              </div>
+              <select id="routeOrder" onchange="compute()">
+                <option value="inv_first">A⁻¹ ⊗ B (Inverse, then KP)</option>
+                <option value="kp_first">(A ⊗ B)⁻¹ (KP, then Inverse)</option>
+              </select>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <strong>Display Format</strong>
+                <span>Show exact 11·A⁻¹ integer scaling (Slide 11) or decimals</span>
+              </div>
+              <select id="scaleMode" onchange="compute()">
+                <option value="scaled">Scaled by |A| (Slide 11)</option>
+                <option value="exact">Exact Values</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Output Template & Security Analysis -->
+      <div>
+        <div class="card">
+          <h2>
+            <span>3. Generated Cancellable Template</span>
+            <span class="tag" id="outDim">9 × 6 Matrix</span>
+          </h2>
+          <p class="desc">Stored in the authentication database instead of raw biometric features. Amber rows indicate ERO-induced zero rows.</p>
+
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-val" id="metricDim">9 × 6</div>
+              <div class="metric-lbl">Output Size</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="metricSquare">No</div>
+              <div class="metric-lbl">Square Matrix?</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="metricInvertible">No</div>
+              <div class="metric-lbl">Invertible?</div>
+            </div>
+          </div>
+
+          <div class="output-wrapper">
+            <table class="matrix-out" id="outputTable"></table>
+          </div>
+
+          <div id="securityBanner" class="status-box status-secure">
+            <div class="status-title" id="secTitle">✓ Non-Invertible & Cancellable Template</div>
+            <div id="secDesc" style="font-size: 0.85rem;"></div>
+          </div>
+
+          <!-- Visual Heatmap Comparison -->
+          <div class="heatmap-row">
+            <div class="heatmap-box">
+              <canvas id="canvasA" width="90" height="90"></canvas>
+              <span>Original Fingerprint (A)</span>
+            </div>
+            <div style="color: var(--accent-amber); font-weight: bold;">➔</div>
+            <div class="heatmap-box">
+              <canvas id="canvasOut" width="140" height="90"></canvas>
+              <span>Scrambled Stored Template</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Default Slide 11 matrices
+    let matA = [
+      [2, 5, 7],
+      [3, 2, 0],
+      [8, 9, 6]
+    ];
+
+    let matB = [
+      [1, 1],
+      [0, 0],
+      [1, 1]
+    ];
+
+    function renderInputs() {
+      const gridA = document.getElementById('gridA');
+      gridA.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.value = matA[i][j];
+          inp.onchange = (e) => {
+            matA[i][j] = parseFloat(e.target.value) || 0;
+            compute();
+          };
+          gridA.appendChild(inp);
+        }
+      }
+
+      const colsB = matB[0].length;
+      const gridB = document.getElementById('gridB');
+      gridB.style.gridTemplateColumns = `repeat(${colsB}, 1fr)`;
+      gridB.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < colsB; j++) {
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.value = matB[i][j];
+          inp.onchange = (e) => {
+            matB[i][j] = parseFloat(e.target.value) || 0;
+            compute();
+          };
+          gridB.appendChild(inp);
+        }
+      }
+    }
+
+    function changeBShape() {
+      const shape = document.getElementById('bShape').value;
+      if (shape === '3x2') {
+        matB = [
+          [1, 1],
+          [0, 0],
+          [1, 1]
+        ];
+      } else {
+        // Slide 12 3x3 example
+        matB = [
+          [1, 1, 1],
+          [0, 0, 0],
+          [1, 1, 1]
+        ];
+      }
+      renderInputs();
+      compute();
+    }
+
+    function loadSlideExample() {
+      matA = [
+        [2, 5, 7],
+        [3, 2, 0],
+        [8, 9, 6]
+      ];
+      document.getElementById('bShape').value = '3x2';
+      matB = [
+        [1, 1],
+        [0, 0],
+        [1, 1]
+      ];
+      document.getElementById('useInverse').checked = true;
+      document.getElementById('useKP').checked = true;
+      document.getElementById('useERO').checked = true;
+      document.getElementById('routeOrder').value = 'inv_first';
+      document.getElementById('scaleMode').value = 'scaled';
+      renderInputs();
+      compute();
+    }
+
+    function reissueKey() {
+      const colsB = matB[0].length;
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < colsB; j++) {
+          matB[i][j] = Math.floor(Math.random() * 9) + 1;
+        }
+      }
+      renderInputs();
+      compute();
+    }
+
+    // 3x3 Determinant
+    function det3(m) {
+      return (
+        m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+        m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+        m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+      );
+    }
+
+    // 3x3 Adjugate (which equals det(A) * A^-1)
+    function adjugate3(m) {
+      return [
+        [
+          m[1][1] * m[2][2] - m[1][2] * m[2][1],
+          -(m[0][1] * m[2][2] - m[0][2] * m[2][1]),
+          m[0][1] * m[1][2] - m[0][2] * m[1][1]
+        ],
+        [
+          -(m[1][0] * m[2][2] - m[1][2] * m[2][0]),
+          m[0][0] * m[2][2] - m[0][2] * m[2][0],
+          -(m[0][0] * m[1][2] - m[0][2] * m[1][0])
+        ],
+        [
+          m[1][0] * m[2][1] - m[1][1] * m[2][0],
+          -(m[0][0] * m[2][1] - m[0][1] * m[2][0]),
+          m[0][0] * m[1][1] - m[0][1] * m[1][0]
+        ]
+      ];
+    }
+
+    // Kronecker Product A ⊗ B
+    function kronecker(A, B) {
+      const m = A.length, n = A[0].length;
+      const p = B.length, q = B[0].length;
+      const res = Array.from({ length: m * p }, () => Array(n * q).fill(0));
+
+      for (let i = 0; i < m; i++) {
+        for (let j = 0; j < n; j++) {
+          for (let k = 0; k < p; k++) {
+            for (let l = 0; l < q; l++) {
+              res[i * p + k][j * q + l] = A[i][j] * B[k][l];
+            }
+          }
+        }
+      }
+      return res;
+    }
+
+    function compute() {
+      const useInverse = document.getElementById('useInverse').checked;
+      const useKP = document.getElementById('useKP').checked;
+      const useERO = document.getElementById('useERO').checked;
+      const scaleMode = document.getElementById('scaleMode').value;
+
+      const dA = det3(matA);
+      document.getElementById('detA-badge').textContent = `|A| = ${dA}`;
+
+      let baseA = matA.map(r => [...r]);
+      if (useInverse) {
+        if (dA === 0) {
+          alert("Matrix A has determinant 0 and cannot be inverted! Adjust A.");
+          return;
+        }
+        const adj = adjugate3(matA);
+        baseA = scaleMode === 'scaled'
+          ? adj
+          : adj.map(row => row.map(v => v / dA));
+      }
+
+      // Apply ERO to B (multiply middle row by 0 to enforce zero rows, matching Slide 9 & 11)
+      let effectiveB = matB.map(r => [...r]);
+      if (useERO) {
+        effectiveB[1] = effectiveB[1].map(() => 0);
+      }
+
+      let result;
+      if (useKP) {
+        result = kronecker(baseA, effectiveB);
+      } else {
+        result = baseA.map(r => [...r]);
+        if (useERO) {
+          result[1] = result[1].map(() => 0);
+        }
+      }
+
+      renderTable(result);
+      evaluateSecurity(result, useInverse, useKP, useERO);
+      drawHeatmap('canvasA', matA);
+      drawHeatmap('canvasOut', result);
+    }
+
+    function renderTable(matrix) {
+      const table = document.getElementById('outputTable');
+      table.innerHTML = '';
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+
+      document.getElementById('outDim').textContent = `${rows} × ${cols} Matrix`;
+      document.getElementById('metricDim').textContent = `${rows} × ${cols}`;
+      document.getElementById('metricSquare').textContent = rows === cols ? 'Yes' : 'No';
+
+      matrix.forEach(row => {
+        const tr = document.createElement('tr');
+        const isZeroRow = row.every(val => Math.abs(val) < 1e-9);
+        if (isZeroRow) tr.classList.add('zero-row');
+
+        row.forEach(val => {
+          const td = document.createElement('td');
+          td.textContent = Number.isInteger(val) ? val : val.toFixed(2);
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+    }
+
+    function evaluateSecurity(matrix, useInverse, useKP, useERO) {
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+      const hasZeroRow = matrix.some(r => r.every(v => Math.abs(v) < 1e-9));
+      const isNonSquare = rows !== cols;
+      const isNonInvertible = isNonSquare || hasZeroRow;
+
+      document.getElementById('metricInvertible').textContent = isNonInvertible ? 'No (Safe)' : 'Yes (Risk)';
+
+      const banner = document.getElementById('securityBanner');
+      const title = document.getElementById('secTitle');
+      const desc = document.getElementById('secDesc');
+
+      if (!useInverse && useKP) {
+        banner.className = 'status-box status-vulnerable';
+        title.textContent = '✕ Vulnerable: Inverse Step Skipped';
+        desc.textContent = 'Without A⁻¹, structural patterns between A and A⊗B remain visually correlated, allowing correlation attacks (Slide 13).';
+      } else if (!useERO && useInverse && useKP && !isNonSquare) {
+        banner.className = 'status-box status-vulnerable';
+        title.textContent = '✕ Vulnerable: ERO Skipped on Square Template';
+        desc.textContent = 'Using Inverse + KP alone with a square B allows an attacker who compromises B to invert via (A⁻¹ ⊗ B)⁻¹ = A ⊗ B⁻¹ (Slide 13).';
+      } else if (!useKP) {
+        banner.className = 'status-box status-vulnerable';
+        title.textContent = '✕ Vulnerable: Kronecker Product Omitted';
+        desc.textContent = 'Without ⊗ B, there is no user-specific revocable key token to reissue if the database is breached.';
+      } else {
+        banner.className = 'status-box status-secure';
+        title.textContent = '✓ Secure Cancellable Template (Non-Invertible)';
+        let reasons = [];
+        if (isNonSquare) reasons.push(`non-square dimensions (${rows}×${cols})`);
+        if (hasZeroRow) reasons.push('ERO-enforced zero rows (det = 0)');
+        desc.textContent = `Original fingerprint A cannot be mathematically recovered due to ${reasons.join(' and ')}. If leaked, simply generate a new B.`;
+      }
+    }
+
+    function drawHeatmap(canvasId, matrix) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+      const cellW = canvas.width / cols;
+      const cellH = canvas.height / rows;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let min = Infinity, max = -Infinity;
+      matrix.forEach(r => r.forEach(v => {
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }));
+
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          const norm = max === min ? 0.5 : (matrix[i][j] - min) / (max - min);
+          // Navy (#0b192c) to Amber (#f59e0b) interpolation
+          const r = Math.round(11 + norm * (245 - 11));
+          const g = Math.round(25 + norm * (158 - 25));
+          const b = Math.round(44 + norm * (11 - 44));
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(j * cellW, i * cellH, cellW, cellH);
+        }
+      }
+    }
+
+    // Initialize on load
+    renderInputs();
+    compute();
+  </script>
+</body>
+</html>
